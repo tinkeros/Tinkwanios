@@ -3794,6 +3794,20 @@ class CSndData
   I8	ona;
 };
 
+class CSndWaveCtrl
+{
+  I64 sample_rate,sample_bits,channels;
+  F64 freq_multiplier,amp_multiplier;
+  F64 phase,last_y,last_dydt,next_y;
+};
+#define WF_NULL			0
+#define WF_SQUARE		1
+#define WF_SINE			2
+#define WF_TRI			3
+#define WF_SAWTOOTH		4
+#define WF_NOISE		5
+#define WF_WAVEFORMS_NUM	6
+
 //The hook a sound back end attaches through. TempleOS's own Snd() already
 //checked one of these and had nothing to set it; TinkerOS's whole sound
 //stack -- HD Audio, the OPL2 synth, the mixer -- hangs off it, which is why
@@ -4330,6 +4344,13 @@ extern U8 *LexStmt2Bin(CCmpCtrl *cc,I64 *_type,I64 cmp_flags=0);
 extern F64 tS();
 extern I64 GetTSC();
 extern U0 CPURep(Bool full=FALSE);
+extern U0 Reindent(U8 *files_find_mask="*",U8 *fu_flags=NULL);
+extern U0 md5buf(U8 *bytes,I64 len,U8 **res=NULL);
+extern U8 *md5(U8 *file,U8 **res=NULL);
+extern U0 Md5Sum(U8 *file);
+extern U0 SethREPL(I64 cpu_num=I64_MIN,U8 *first_cmd=NULL,
+    Bool exit_after_first=FALSE);
+extern CTask *SethFile(U8 *include_file,I64 cpu_num=I64_MIN);
 extern I64 JobsHndlr(I64 run_flags,CTask *task=NULL);
 extern U0 PutExcept(Bool catch_it=TRUE);
 extern I64 FlushMsgs(CTask *task=NULL);
@@ -5623,6 +5644,11 @@ extern I64 BMPScrnCapture(U8 *filename,I64 bits=4,Bool include_zoom=TRUE);
 extern CDC *GRRead(U8 *filename,CTask *task=NULL);
 extern U0 DocGR(CDoc *doc=NULL,U8 *filename);
 extern CDC *DCScrnCapture(Bool include_zoom=TRUE,CTask *task=NULL);
+extern U0 ScrnShot(Bool no_mouse=TRUE,Bool clip=FALSE,Bool to_paint=FALSE);
+extern U0 ScrnShotClip(U8 *filename);
+extern Bool DC2Png(CDC *dc,U8 *filename);
+extern U0 SetAltScrn(CDC *scrn=NULL);
+public extern CDC *gr_alt_scrn;
 extern U0 CtrlAltZ(I64 sc);
 extern U0 Scrn2Clip(I64);
 extern U0 CtrlAltS(I64);
@@ -5906,6 +5932,11 @@ extern U0 Snd(I8 ona=0);
 extern U0 SndM(I8 ona=0,I64 chan=0);
 extern Bool ScrnCast(Bool val=ON,Bool just_audio=FALSE,U8 *print_fmt="B:/Tmp/7FA3FFE3E0.GR");
 extern U0 SndRst();
+extern CSndWaveCtrl *SndWaveCtrlNew(I64 sample_rate=8000,I64 sample_bits=24,
+    I64 channels=2,CTask *mem_task=NULL);
+extern U0 SndWaveCtrlDel(CSndWaveCtrl *swc);
+extern U0 SndWaveAddBuf(CSndWaveCtrl *swc,U8 *buf,I64 num_samples,
+    F64 _freq,I64 _waveform=WF_SQUARE,F64 _amp=1.0,F64 _left=1.0,F64 _right=1.0);
 extern U0 Beep(I8 ona=62,Bool busy=FALSE);
 extern Bool Mute(Bool val);
 extern Bool Mute(Bool val=ON);
@@ -6667,6 +6698,10 @@ extern I64 DocOptFile(U8 *filename,I64 fuf_flags);
 extern I64 DocOptLst(CDirEntry *tmpde,I64 fuf_flags);
 extern I64 DocOpt(U8 *files_find_mask="*",U8 *fu_flags=NULL);
 extern Bool DocHasBin(U8 *filename);
+extern I64 DocComment(CDoc *haystack_doc,U8 *needle,U8 *comment);
+extern I64 DocUnComment(CDoc *haystack_doc,U8 *needle,U8 *comment);
+extern U0 DocCommentSel(CDoc *doc);
+extern U0 DocUnCommentSel(CDoc *doc);
 extern U0 InGetStr(U8 *st);
 extern U0 InPrint(I64 mS=100,U8 *fmt,...);
 extern U0 InGetKey(I64 scan_code,I64 sc_mask=0xFF|SCF_SHIFT|SCF_CTRL|SCF_ALT);

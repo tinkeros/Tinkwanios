@@ -274,6 +274,18 @@ Bool IsDbgMode()
   return 0; //TODO RESTORE
 }
 
+public U0 SetAltScrn(CDC *scrn=NULL)
+{ // Sets CDC to use as alternate source writing to framebuffer
+  gr_alt_scrn=scrn;
+}
+
+CTask *SetSysFocusTask(CTask *task)
+{//Restore the focus task, clearing any alternate screen with it.
+  SetAltScrn;
+  sys_focus_task=task;
+  return task;
+}
+
 U0 ProgressBarsRst(U8 *path=NULL)
 {//Reset all progress bars to zero.
   ProgressBarsRegTf(path);

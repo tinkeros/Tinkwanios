@@ -412,6 +412,7 @@ U8 *body=
 #include "Kernel/ABlkDev/Mount.HC"
 #include "Adam/God/MakeGod.HC"
 #include "Adam/Snd/ASnd.HC"
+#include "Adam/Snd/SndWave.HC"
 #include "Adam/TaskSettings.HC"
 #include "Adam/Ctrls/MakeCtrls.HC"
 #include "Adam/Utils.HC"
@@ -435,7 +436,12 @@ U8 *body=
 #include "Adam/Opt/Utils/FileBMP.HC"
 #include "Adam/Opt/Utils/StrUtils.HC"
 #include "Adam/Opt/Utils/Reports.HC"
+#include "Adam/Opt/Utils/Reindent.HC"
+#include "Adam/Opt/Utils/MD5.HC"
+#include "Adam/Opt/Utils/SethUtil.HC"
+#include "Adam/Opt/Gfx/Png.HC"
 #include "Adam/Gr/GrPaint.HC"
+#include "Adam/Gr/ScrnShot.HC"
 if(!IsCmdLineMode&&!IsCmdLineMode2)
   DrawWindowNew;
 text.fb_alias=FBAliasGet;

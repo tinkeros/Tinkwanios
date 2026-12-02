@@ -519,7 +519,10 @@ Bool GrUpdateScrn()
     GrUpdateTextBG;
     GrUpdateTextFG;
     GrUpdateTasks;
-    DCBlotColor8(gr.dc2,gr.dc);
+    if (!gr_alt_scrn)
+      DCBlotColor8(gr.dc2,gr.dc);
+    else
+      DCBlotColor8(gr.dc2,gr_alt_scrn);
   }
 
   dc=DCAlias(gr.dc2,Fs);

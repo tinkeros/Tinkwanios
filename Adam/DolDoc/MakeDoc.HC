@@ -54,6 +54,7 @@ MemSet(&doldoc,0,sizeof(CDolDocGlbls));
 #include "Adam/DolDoc/DocGr.HC"
 #include "Adam/DolDoc/DocMacro.HC"
 #include "Adam/DolDoc/DocWidgetWiz.HC"
+#include "Adam/DolDoc/DocCom.HC"
 #include "Adam/DolDoc/DocPutKey.HC"
 #include "Adam/DolDoc/DocPutS.HC"
 #include "Adam/DolDoc/DocCodeTools.HC"
