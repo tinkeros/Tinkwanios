@@ -979,7 +979,28 @@ static void SigHandler(int sig, siginfo_t *info, void *__ctx) {
 #  endif
 #  ifdef _WIN32
 #    define E(code) EXCEPTION_##code
+static int IsHolyCFault(EXCEPTION_RECORD *er) {
+  if (!Fs)
+    return 0;
+  switch (er->ExceptionCode) {
+  case E(ACCESS_VIOLATION):
+  case E(ARRAY_BOUNDS_EXCEEDED):
+  case E(BREAKPOINT):
+  case E(DATATYPE_MISALIGNMENT):
+  case E(ILLEGAL_INSTRUCTION):
+  case E(IN_PAGE_ERROR):
+  case E(INT_OVERFLOW):
+  case E(PRIV_INSTRUCTION):
+  case E(SINGLE_STEP):
+  case E(STACK_OVERFLOW):
+    return 1;
+  default:
+    return 0;
+  }
+}
 static LONG WINAPI VectorHandler(EXCEPTION_POINTERS *einfo) {
+  if (!IsHolyCFault(einfo->ExceptionRecord))
+    return EXCEPTION_CONTINUE_SEARCH;
   CONTEXT *ctx = einfo->ContextRecord;
   CFuckup *fu = calloc(1, sizeof *fu);
   int64_t sig = 0;
@@ -1009,6 +1030,8 @@ fin:
 
 static LONG WINAPI Div0Handler(EXCEPTION_POINTERS *info) {
   CONTEXT *ctx = info->ContextRecord;
+  if (!Fs)
+    return EXCEPTION_CONTINUE_SEARCH;
   switch (info->ExceptionRecord->ExceptionCode) {
   case E(FLT_DIVIDE_BY_ZERO):
   case E(INT_DIVIDE_BY_ZERO):
