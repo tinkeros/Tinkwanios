@@ -34,14 +34,11 @@ class GrPalPage {
   CDC *paint_grs,**page_dcs,**grs;
 };
 
-//A default arg naming a file-scope var is miscompiled by the AOT build, so
-//these are passed explicitly. A top-level 'static *p=CAlloc()' never runs
-//its initializer there either, hence PaintGrPalPagesInit.
 GrPalPage *gr_stamp=NULL;
 GrPalPage *gr_emoji=NULL;
 
 U0 PaintGrPalPagesInit()
-{//See above.
+{
   if (!gr_stamp) gr_stamp=CAlloc(sizeof(GrPalPage));
   if (!gr_emoji) gr_emoji=CAlloc(sizeof(GrPalPage));
 }
@@ -98,12 +95,10 @@ U0 EnumPaintGrs(GrPalPage *gr_pal_page,U8 *files_find_mask)
     }
   }
   gr_pal_page->gr_cnt=res;
-
   gr_pal_page->grs_per_row=GR_WIDTH/(gr_pal_page->gr_max_w+1);
   gr_pal_page->grs_per_column=GR_HEIGHT/(gr_pal_page->gr_max_h+1);
   gr_pal_page->grs_per_page=gr_pal_page->grs_per_row*gr_pal_page->grs_per_column;
 
-  // Compute how many pages are needed to show all images.
   if (gr_pal_page->grs_per_page>0 && gr_pal_page->gr_cnt>0)
     gr_pal_page->page_cnt=(gr_pal_page->gr_cnt+gr_pal_page->grs_per_page-1)/gr_pal_page->grs_per_page;
   else
@@ -128,7 +123,6 @@ U0 EnumPaintGrs(GrPalPage *gr_pal_page,U8 *files_find_mask)
       }
     }
     gr_pal_page->grs_max=res;
-    // Recompute page_cnt in case fewer images were actually loaded.
     if (gr_pal_page->grs_per_page>0 && gr_pal_page->grs_max>0)
       gr_pal_page->page_cnt=(gr_pal_page->grs_max+gr_pal_page->grs_per_page-1)/gr_pal_page->grs_per_page;
     else
@@ -137,7 +131,7 @@ U0 EnumPaintGrs(GrPalPage *gr_pal_page,U8 *files_find_mask)
 }
 
 U0 EnumPaintStamps()
-{//Args spelled out; see gr_stamp above.
+{
   EnumPaintGrs(gr_stamp,"/Misc/Paint/Stamps/*.GR.Z");
 }
 
@@ -192,10 +186,8 @@ U0 PaintEmojisInit(CDC *dc)
   PaintGrsInit(dc,gr_emoji);
 }
 
-// Returns the absolute grs[] index for the item under screen position (x,y)
-// on the currently displayed page.
 I64 PaintGrPeek(I64 x,I64 y,GrPalPage *gr_pal_page)
-{
+{// Returns the absolute grs[] index for the item under screen position (x,y)
   I64 page_offset, res;
   page_offset=gr_pal_page->cur_page*gr_pal_page->grs_per_page;
   res=page_offset+gr_pal_page->grs_per_row*(y/(gr_pal_page->gr_max_h+1))+x/(gr_pal_page->gr_max_w+1);
@@ -205,12 +197,14 @@ I64 PaintGrPeek(I64 x,I64 y,GrPalPage *gr_pal_page)
 
 U0 DrawImagePixel(I64 x, I64 y, U8 color)
 {
-  paint.fb[x + y * paint.width_internal] = color;
+  if (0<=x<paint.width && 0<=y<paint.height)
+    paint.fb[x + y * paint.width_internal] = color;
 }
 
 U0 DrawScrnPixel(CDC *dc, I64 x, I64 y, U8 color)
 {
-  dc->body[x + y * dc->width_internal] = color;
+  if (0<=x<dc->width && 0<=y<dc->height)
+    dc->body[x + y * dc->width_internal] = color;
 }
 
 U0 DrawScrnChar(CDC *dc, I64 x, I64 y, I64 char)
@@ -278,7 +272,7 @@ U0 PaintSaveImage(U8 *fname=NULL)
   else
   {
     tmp = PopUpFileName("~/");
-    filename = ExtChg(tmp, "GR"); // make sure file ends in .GR32
+    filename = ExtChg(tmp, "GR");
     Free(tmp);
     GRWrite(filename,paint.dc);
     Free(filename);
@@ -314,6 +308,12 @@ U0 PaintLoadImage(U8 *fname=NULL)
     StrCpy(filename, fname);
 
   dc=GRRead(filename);
+  if (!dc)
+  {
+    draw_image=TRUE;
+    return;
+  }
+  DCDel(paint.dc);
   paint.dc = dc;
   paint.fb = dc->body;
   paint.thick = 8;
@@ -329,6 +329,8 @@ U0 PaintLoadImage(U8 *fname=NULL)
 
 I64 PaintImagePeek(I64 x, I64 y)
 {
+  if (!(0<=x<paint.width && 0<=y<paint.height))
+    return WHITE;
   return paint.fb[x + y * paint.width_internal];
 }
 
@@ -341,7 +343,7 @@ U0 PaintGlblsInit(CDC *dc)
 {
   paint.dc = DCNew(dc->width,dc->height);
   paint.fb = paint.dc->body;
-  MemSet(paint.fb,WHITE,dc->width_internal*dc->height);
+  MemSet(paint.fb,WHITE,paint.dc->width_internal*paint.dc->height);
   paint.thick = 8;
   paint.color = BLACK;
   paint.last_x = ms.pos.x;
@@ -432,7 +434,6 @@ U0 DrawIt(CTask *, CDC *dc)
     GrBlot(dc,0,0,paint.dc);
   }
 
-  // draw the brush on the screen
   if (paint.stamp>=0)
   {
     GrBlot(dc,ms.pos.x,ms.pos.y,gr_stamp->grs[paint.stamp]);
@@ -496,9 +497,23 @@ U0 DrawIt(CTask *, CDC *dc)
   }
 }
 
+Bool PaintPlot(U8 *, I64 x, I64 y, I64)
+{
+  I64 i;
+  if (circle_brush)
+  {
+    paint.dc->color=paint.color;
+    for (i=0; i<=paint.thick/2+1; i++)
+      GrCircle(paint.dc,x,y,i);
+  }
+  else
+    DrawImageBrush(x,y,paint.color,paint.thick);
+  return TRUE;
+}
+
 Bool ProcessInput()
 {
-  I64 arg1, arg2, ch, i, msg, sc;
+  I64 arg1, arg2, ch, msg, sc, stroke_x=0, stroke_y=0;
   Bool brush_down=FALSE;
   while (1)
   {
@@ -525,22 +540,23 @@ start:
       }
       else if (show_palette)
         paint.color=PaintPalPeek(ms.pos.x, ms.pos.y);
-      else brush_down=TRUE;
+      else
+      {
+        brush_down=TRUE;
+        stroke_x=arg1;
+        stroke_y=arg2;
+      }
     case MSG_MS_MOVE:
       if (brush_down)
       {
-        if (circle_brush)
-        {
-          paint.dc->color=paint.color;
-          for (i=0; i<=paint.thick/2+1; i++)
-            GrCircle(paint.dc, ms.pos.x,ms.pos.y,i);
-        }
+        if (!circle_brush && paint.stamp>=0)
+          GrBlot(paint.dc,arg1,arg2,gr_stamp->grs[paint.stamp]);
+        else if (!circle_brush && paint.emoji>=0)
+          GrBlot(paint.dc,arg1,arg2,gr_emoji->grs[paint.emoji]);
         else
-        {
-          if (paint.stamp>=0) GrBlot(paint.dc,ms.pos.x,ms.pos.y,gr_stamp->grs[paint.stamp]);
-          else if (paint.emoji>=0) GrBlot(paint.dc,ms.pos.x,ms.pos.y,gr_emoji->grs[paint.emoji]);
-          else DrawImageBrush(arg1, arg2, paint.color, paint.thick);
-        }
+          Line(NULL,stroke_x,stroke_y,0,arg1,arg2,0,&PaintPlot);
+        stroke_x=arg1;
+        stroke_y=arg2;
       }
       break;
     case MSG_MS_L_DOWN_UP:
@@ -555,15 +571,11 @@ start:
       else if (show_palette)
         paint.color=PaintPalPeek(ms.pos.x, ms.pos.y);
       else if (circle_brush)
-      {
-        paint.dc->color=paint.color;
-        for (i=0; i<=paint.thick/2+1; i++)
-          GrCircle(paint.dc, ms.pos.x,ms.pos.y,i);
-      }
+        PaintPlot(NULL,arg1,arg2,0);
       else
       {
-        if (paint.stamp>=0) GrBlot(paint.dc,ms.pos.x,ms.pos.y,gr_stamp->grs[paint.stamp]);
-        else if (paint.emoji>=0) GrBlot(paint.dc,ms.pos.x,ms.pos.y,gr_emoji->grs[paint.emoji]);
+        if (paint.stamp>=0) GrBlot(paint.dc,arg1,arg2,gr_stamp->grs[paint.stamp]);
+        else if (paint.emoji>=0) GrBlot(paint.dc,arg1,arg2,gr_emoji->grs[paint.emoji]);
         else DrawImageBrush(arg1, arg2, paint.color, paint.thick);
       }
     case MSG_MS_L_UP:
@@ -725,7 +737,7 @@ U0 MainLoop()
 public U0 GrPaint(U8 *filename=NULL, Bool show_help=TRUE)
 {
   Bool old_ac;
-  PaintGrPalPagesInit; //Must precede any EnumPaintGrs default arg.
+  PaintGrPalPagesInit;
   old_ac=AutoComplete(0);
   I64 p;
   paint.color=BLACK;
@@ -768,7 +780,6 @@ public U0 GrPaint(U8 *filename=NULL, Bool show_help=TRUE)
   AutoComplete(old_ac);
   DocCursor(1);
 
-  // Free all page DCs for stamps.
   if (gr_stamp->page_dcs)
   {
     for (p=0; p<gr_stamp->page_cnt; p++)
@@ -777,7 +788,6 @@ public U0 GrPaint(U8 *filename=NULL, Bool show_help=TRUE)
     gr_stamp->page_dcs=NULL;
   }
 
-  // Free all page DCs for emojis.
   if (gr_emoji->page_dcs)
   {
     for (p=0; p<gr_emoji->page_cnt; p++)
@@ -786,7 +796,6 @@ public U0 GrPaint(U8 *filename=NULL, Bool show_help=TRUE)
     gr_emoji->page_dcs=NULL;
   }
 
-  // Free loaded image arrays.
   if (gr_stamp->grs)
   {
     for (p=0; p<gr_stamp->grs_max; p++)
